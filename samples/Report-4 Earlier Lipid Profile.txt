@@ -1,0 +1,9 @@
+City Diagnostics Laboratory
+Report Date: 12 Aug 2025
+
+Test Results
+Total Cholesterol 225 mg/dL <200
+LDL 150 mg/dL <100
+HDL 41 mg/dL >40
+Triglycerides 190 mg/dL <150
+Fasting Glucose 99 mg/dL 70 - 100
