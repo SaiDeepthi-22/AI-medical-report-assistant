@@ -203,6 +203,50 @@ def test_gemini_errors(monkeypatch):
         llm.complete("s", [{"role": "user", "content": "x"}])
 
 
+def test_gemini_busy_retries_then_falls_back_to_next_model(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.setenv("GEMINI_MODEL", "main-model")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODELS", "gone-model, backup-model")
+    calls = []
+    busy = {"error": {"code": 503, "message": "This model is currently experiencing high demand."}}
+
+    def fake_post(url, json=None, headers=None, timeout=None):
+        model = url.split("/models/")[1].split(":")[0]
+        calls.append(model)
+        if model == "main-model":
+            return FakeResp(503, busy)
+        if model == "gone-model":
+            return FakeResp(404, {"error": {"message": "model not found"}})
+        return FakeResp(200, {"candidates": [{"content": {"parts": [{"text": "ok from backup"}]}}]})
+
+    monkeypatch.setattr(llm.requests, "post", fake_post)
+    text, label = llm.complete_with_model("s", [{"role": "user", "content": "x"}])
+    assert text == "ok from backup" and label == "gemini:backup-model"
+    assert calls == ["main-model", "main-model", "gone-model", "backup-model"]  # 1 retry, 404 skipped at once
+
+
+def test_gemini_all_models_busy_gives_friendly_message(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    monkeypatch.setattr(llm.requests, "post", lambda *a, **k: FakeResp(503, {"error": {"message": "overloaded"}}))
+    with pytest.raises(llm.LLMError, match="busy right now"):
+        llm.complete("s", [{"role": "user", "content": "x"}])
+    monkeypatch.setattr(llm.requests, "post", lambda *a, **k: FakeResp(404, {"error": {"message": "nf"}}))
+    with pytest.raises(llm.LLMError, match="model not found"):
+        llm.complete("s", [{"role": "user", "content": "x"}])
+
+
+def test_list_gemini_models(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    payload = {"models": [{"name": "models/b-flash", "supportedGenerationMethods": ["generateContent"]},
+                          {"name": "models/embed", "supportedGenerationMethods": ["embedContent"]},
+                          {"name": "models/a-flash", "supportedGenerationMethods": ["generateContent"]}]}
+    monkeypatch.setattr(llm.requests, "get", lambda *a, **k: FakeResp(200, payload))
+    assert llm.list_gemini_models() == ["a-flash", "b-flash"]
+
+
 def test_ollama_request_response_and_down(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "ollama")
     seen = {}
@@ -235,6 +279,8 @@ def test_summary_and_chat_with_llm_use_masked_text_and_fall_back(monkeypatch):
         return "### Overview\nfine"
 
     monkeypatch.setattr(llm, "complete", fake_complete)
+    monkeypatch.setattr(llm, "complete_with_model",
+                        lambda s, m, max_tokens=2048: (fake_complete(s, m), "ollama:llama3.2"))
     summary, source = generate_summary(params, text)
     assert source == "ollama:llama3.2" and "Jane" not in captured["messages"][0]["content"]
     assert "Never diagnose" in captured["system"] or "never diagnose" in captured["system"].lower()
@@ -247,6 +293,7 @@ def test_summary_and_chat_with_llm_use_masked_text_and_fall_back(monkeypatch):
         raise llm.LLMError("down")
 
     monkeypatch.setattr(llm, "complete", failing)
+    monkeypatch.setattr(llm, "complete_with_model", failing)
     summary, source = generate_summary(params, text)
     assert "AI error" in source and "down" in summary and "Hemoglobin" in summary
     assert chat.answer_question("hi there", params, text, [])["mode"] == "error"
