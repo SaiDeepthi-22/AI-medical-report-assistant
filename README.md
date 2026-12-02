@@ -46,8 +46,10 @@ For full explanations and answers pick **one**:
 LLM_PROVIDER=gemini
 GEMINI_API_KEY=paste_your_key_here
 ```
-Free-tier limits and model names change over time. If you get a "model not found" error, set
-`GEMINI_MODEL` to a current Flash model from the AI Studio model list.
+Free-tier limits and model names change over time. The app retries once and then automatically tries
+the models in `GEMINI_FALLBACK_MODELS` if Google answers "high demand" (503) or "model not found" (404).
+To see which models your key can use: *Profile & Settings → Show Gemini models my key can use*, then put a
+listed name in `GEMINI_MODEL`.
 Privacy: report text is sent to Google (names, IDs, phone, e-mail are masked first).
 
 **Option B – Ollama (fully local, no key)**
@@ -84,6 +86,14 @@ data/                   SQLite database is created here (git-ignored)
 ```
 `core/ranges.py` keeps the reference ranges of your original analyzer, now used only as a labelled
 fallback when a report prints no range.
+
+## Troubleshooting
+| Message | Meaning / fix |
+|---|---|
+| "Gemini servers are busy (high demand)" | Google's temporary 503. Wait a minute, try again, or set other models in `GEMINI_MODEL` / `GEMINI_FALLBACK_MODELS`. The offline summary still works. |
+| "Gemini model not found" | Model name unavailable for your key: use the Profile page button to list valid names. |
+| "API key not valid" | Wrong/old key: create a new one in AI Studio and update `.env` / Render / Codespaces secret. |
+| "rate/quota limit reached" | Free-tier limit; wait, or switch model. |
 
 ## Known limitations (be honest in your viva)
 - Parsing is rule-based: unusual layouts, multi-column tables, or poor OCR can be missed — the
