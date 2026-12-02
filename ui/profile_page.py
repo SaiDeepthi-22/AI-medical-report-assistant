@@ -17,6 +17,13 @@ def render(user: dict) -> None:
         with st.spinner("Contacting the model..."):
             ok, msg = llm.test_connection()
         (st.success if ok else st.error)(msg)
+    if status["provider"] == "gemini" and status["configured"]:
+        if st.button("Show Gemini models my key can use"):
+            try:
+                st.code("\n".join(llm.list_gemini_models()) or "(none returned)")
+                st.caption("Copy one name into GEMINI_MODEL (and others into GEMINI_FALLBACK_MODELS).")
+            except llm.LLMError as exc:
+                st.error(str(exc))
 
     st.subheader("Change password")
     with st.form("pw_form", clear_on_submit=True):
