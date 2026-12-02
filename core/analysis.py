@@ -89,8 +89,8 @@ def generate_summary(params: list[dict], raw_text: str) -> tuple[str, str]:
         f"Report text (identifiers hidden):\n{mask_pii(raw_text)[:6000]}\n\n{SUMMARY_INSTRUCTIONS}"
     )
     try:
-        text = llm.complete(SYSTEM_RULES, [{"role": "user", "content": user_msg}])
-        return text, llm.source_label()
+        text, label = llm.complete_with_model(SYSTEM_RULES, [{"role": "user", "content": user_msg}])
+        return text, label
     except llm.LLMError as exc:
         return (build_template_summary(params) +
                 f"\n\n_AI model unavailable ({exc}). Showing the offline summary instead._",

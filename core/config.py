@@ -37,7 +37,14 @@ def gemini_api_key() -> str:
 
 
 def gemini_model() -> str:
-    return os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    # "gemini-flash-latest" is an alias that Google points at the current Flash model.
+    return os.getenv("GEMINI_MODEL", "gemini-flash-latest").strip()
+
+
+def gemini_fallback_models() -> list[str]:
+    """Models tried (in order) when the main model is busy (503) or not found (404)."""
+    raw = os.getenv("GEMINI_FALLBACK_MODELS", "gemini-flash-lite-latest")
+    return [m.strip() for m in raw.split(",") if m.strip()]
 
 
 def ollama_host() -> str:
