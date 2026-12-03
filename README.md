@@ -11,9 +11,9 @@ Enhanced from the original **AI-Based Medical Report Analyzer** (Streamlit + Tes
 
 | | |
 |---|---|
-| **Live demo** | `<paste your Render URL here>` (free plan: may take about a minute to wake up) |
+| **Live demo** | https://ai-medical-report-assistant-omrv.onrender.com/ (free plan: may take about a minute to wake up) |
 | **Source code** | https://github.com/SaiDeepthi-22/ai-medical-report-assistant |
-| **Demo video** | `<paste your video link here>` |
+| **Demo video** | https://drive.google.com/file/d/1zB_NbbWsrHYY57zWpa_U4pf-cJXq54b6/view?usp=sharing |
 | **Architecture diagram** | [docs/architecture.png](docs/architecture.png) |
 | **Documentation** | [docs/PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md) |
 
